@@ -160,3 +160,30 @@ func TestSearch(t *testing.T) {
 		})
 	}
 }
+
+func TestSearchSortUniqueFields(t *testing.T) {
+	for _, tc := range []struct {
+		sort string
+		want bson.D
+	}{
+		{"", bson.D{{Key: "_id", Value: 1}}},
+		{"id", bson.D{{Key: "_id", Value: 1}}},
+		{"-id", bson.D{{Key: "_id", Value: -1}}},
+		{"_id", bson.D{{Key: "_id", Value: 1}}},
+		{"name,id", bson.D{{Key: "name", Value: 1}, {Key: "_id", Value: 1}}},
+		{"-id,name,_id", bson.D{{Key: "_id", Value: -1}, {Key: "name", Value: 1}}},
+		{"-price,-_id,id", bson.D{{Key: "price", Value: -1}, {Key: "_id", Value: -1}}},
+		{"name,-price,-name", bson.D{{Key: "name", Value: 1}, {Key: "price", Value: -1}, {Key: "_id", Value: 1}}},
+		{"price,,name,", bson.D{{Key: "price", Value: 1}, {Key: "name", Value: 1}, {Key: "_id", Value: 1}}},
+	} {
+		t.Run("sort="+tc.sort, func(t *testing.T) {
+			q, err := Search(map[string]string{"sort": tc.sort})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(q.Sort, tc.want) {
+				t.Fatalf("сортировка %q: получено %v, ожидалось %v", tc.sort, q.Sort, tc.want)
+			}
+		})
+	}
+}

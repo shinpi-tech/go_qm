@@ -9,30 +9,30 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-func processSort(sortValue string, res *Query) {
-	if sortValue == "" {
-		return
-	}
-
-	sortParams := strings.Split(sortValue, ",")
-	for _, param := range sortParams {
-		var field string
-		var order int
-
-		if strings.HasPrefix(param, "-") {
-			field = strings.TrimPrefix(param, "-")
-			order = -1
-		} else {
-			field = param
-			order = 1
-		}
-
+// Для каждого поля сохраняем первое направление сортировки.
+// Для стабильной пагинации добавляем _id, если клиент его не указал.
+func parseSort(value string) bson.D {
+	var fields bson.D
+	seen := make(map[string]bool)
+	for param := range strings.SplitSeq(value, ",") {
+		field, descending := strings.CutPrefix(param, "-")
 		if field == "id" {
 			field = "_id"
 		}
-
-		res.Sort = append(res.Sort, bson.E{Key: field, Value: order})
+		if field == "" || seen[field] {
+			continue
+		}
+		seen[field] = true
+		order := 1
+		if descending {
+			order = -1
+		}
+		fields = append(fields, bson.E{Key: field, Value: order})
 	}
+	if !seen["_id"] {
+		fields = append(fields, bson.E{Key: "_id", Value: 1})
+	}
+	return fields
 }
 
 func processPagination(limitStr, pageStr string, res *Query) {

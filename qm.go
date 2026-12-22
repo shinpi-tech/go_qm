@@ -14,25 +14,21 @@ type Query struct {
 func Search(query map[string]string) (Query, error) {
 	res := Query{
 		Match: bson.M{},
-		Sort:  bson.D{},
+		Sort:  parseSort(query["sort"]),
 		Page:  1,
 		Limit: 30,
 	}
 
 	for k, v := range query {
 		switch k {
-		case "sort":
-			processSort(v, &res)
 		case "limit":
 			processPagination(v, query["page"], &res)
-		case "page":
+		case "page", "sort":
 			continue
 		default:
 			processMatch(k, v, &res)
 		}
 	}
-
-	res.Sort = append(res.Sort, bson.E{Key: "_id", Value: 1})
 
 	return res, nil
 }
